@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quest Board">
+<title>⚔ QUEST BOARD</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #00ff88;
+    --accent2: #ff3366;
+    --accent3: #ffaa00;
+    --accent4: #00ccff;
+    --text: #e0e0f0;
+    --muted: #555570;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    background:var(--bg); color:var(--text);
+    font-family:'Share Tech Mono',monospace;
+    min-height:100vh; overflow-x:hidden;
+    padding-bottom:calc(68px + env(safe-area-inset-bottom,0px));
+  }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+    pointer-events:none; z-index:9999;
+  }
+  /* HEADER */
+  .header {
+    background:linear-gradient(180deg,#0d0d15,transparent);
+    padding:1.2rem 1rem 0.8rem; text-align:center;
+    position:sticky; top:0; z-index:100;
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+  .title {
+    font-family:'Orbitron',monospace; font-size:clamp(1.3rem,6vw,2.2rem);
+    font-weight:900; letter-spacing:0.15em; color:var(--accent);
+    text-shadow:0 0 30px rgba(0,255,136,0.5);
+    animation:flicker 5s infinite;
+  }
+  @keyframes flicker { 0%,94%,100%{opacity:1} 95%{opacity:.7} 97%{opacity:1} 99%{opacity:.8} }
+  .header-sub { font-size:0.6rem; color:var(--muted); letter-spacing:0.15em; margin-top:0.2rem; }
+  /* XP BANNER */
+  .xp-banner {
+    display:flex; align-items:center; gap:0.8rem;
+    background:var(--card); border-bottom:1px solid var(--border);
+    padding:0.6rem 1rem;
+  }
+  .xp-total { font-family:'Orbitron',monospace; font-size:0.7rem; color:var(--accent3); white-space:nowrap; }
+  .xp-total span { font-size:1rem; font-weight:900; }
+  .day-progress { flex:1; }
+  .day-label { font-size:0.6rem; color:var(--muted); margin-bottom:0.25rem; display:flex; justify-content:space-between; }
+  .progress-bar { height:4px; background:#222; border-radius:2px; overflow:hidden; }
+  .progress-fill { height:100%; background:linear-gradient(90deg,var(--accent3),var(--accent)); border-radius:2px; transition:width 0.4s; }
+  .streak-chip { font-size:0.7rem; background:rgba(255,170,0,0.1); border:1px solid rgba(255,170,0,0.3); color:var(--accent3); padding:0.25rem 0.5rem; border-radius:20px; white-space:nowrap; }
+  /* PANELS */
+  .panel { display:none; padding:0.8rem; }
+  .panel.active { display:block; }
+  /* CARDS */
+  .card { background:var(--card); border:1px solid var(--border); border-radius:6px; margin-bottom:0.8rem; overflow:hidden; }
+  .card-header { padding:0.65rem 1rem; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .card-title { font-family:'Orbitron',monospace; font-size:0.68rem; letter-spacing:0.12em; display:flex; align-items:center; gap:0.5rem; }
+  .badge { font-size:0.55rem; font-family:'Orbitron',monospace; font-weight:700; letter-spacing:0.1em; padding:0.2rem 0.4rem; border-radius:2px; flex-shrink:0; }
+  .b-daily{background:var(--accent);color:#000} .b-weekly{background:var(--accent4);color:#000}
+  .b-life{background:var(--accent2);color:#fff} .b-boss{background:#ff00ff;color:#000}
+  .card-count { font-size:0.7rem; color:var(--muted); }
+  /* QUEST ITEMS */
+  .quest-item {
+    display:flex; align-items:center; gap:0.8rem;
+    padding:0.72rem 1rem; border-bottom:1px solid #1a1a28;
+    cursor:pointer; transition:background 0.15s;
+    -webkit-user-select:none; user-select:none;
+  }
+  .quest-item:last-child { border-bottom:none; }
+  .quest-item:active { background:rgba(255,255,255,0.03); }
+  .quest-item.done { opacity:0.4; }
+  .quest-item.done .q-name { text-decoration:line-through; }
+  .checkbox {
+    width:22px; height:22px; border:1.5px solid var(--muted); border-radius:4px;
+    flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    font-size:12px; transition:all 0.2s; color:transparent;
+  }
+  .quest-item.done .checkbox { background:var(--accent); border-color:var(--accent); color:#000; }
+  .q-info { flex:1; min-width:0; }
+  .q-name { font-size:0.82rem; line-height:1.3; }
+  .q-sub { font-size:0.67rem; color:var(--muted); margin-top:0.12rem; }
+  .q-xp { font-size:0.65rem; color:var(--accent3); white-space:nowrap; flex-shrink:0; }
+  /* SCHEDULE */
+  .schedule-item { display:flex; gap:0.8rem; padding:0.7rem 1rem; border-bottom:1px solid #1a1a28; align-items:flex-start; transition:background 0.3s; }
+  .schedule-item:last-child { border-bottom:none; }
+  .s-time { color:var(--accent4); font-size:0.72rem; white-space:nowrap; width:42px; flex-shrink:0; margin-top:2px; }
+  .s-content { flex:1; }
+  .s-title { font-size:0.8rem; margin-bottom:0.18rem; }
+  .s-sub { font-size:0.67rem; color:var(--muted); }
+  .tag { display:inline-block; padding:0.1rem 0.35rem; border-radius:2px; font-size:0.58rem; margin-bottom:0.25rem; }
+  .t-dsa{background:rgba(0,255,136,0.15);color:var(--accent)} .t-py{background:rgba(0,204,255,0.15);color:var(--accent4)}
+  .t-mern{background:rgba(255,170,0,0.15);color:var(--accent3)} .t-oop{background:rgba(255,51,102,0.15);color:var(--accent2)}
+  .t-cyber{background:rgba(255,0,255,0.15);color:#ff88ff} .t-life{background:rgba(100,100,150,0.15);color:#aaa}
+  .t-apply{background:rgba(255,170,0,0.2);color:var(--accent3)}
+  .now-label { font-size:0.58rem; background:var(--accent2); color:#fff; padding:0.08rem 0.35rem; border-radius:2px; margin-left:0.3rem; animation:blink 1.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  /* WEEK GRID */
+  .week-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:0.3rem; padding:0.8rem; }
+  .day-col { text-align:center; }
+  .day-name { font-size:0.58rem; color:var(--muted); margin-bottom:0.3rem; }
+  .day-box { background:#1a1a28; border-radius:4px; padding:0.4rem 0.1rem; min-height:68px; display:flex; flex-direction:column; align-items:center; gap:0.22rem; font-size:0.52rem; color:var(--muted); }
+  .day-box.today { border:1px solid var(--accent); }
+  .dot { width:7px; height:7px; border-radius:50%; }
+  .d-dsa{background:var(--accent)} .d-py{background:var(--accent4)}
+  .d-mern{background:var(--accent3)} .d-oop{background:var(--accent2)} .d-cyber{background:#ff88ff}
+  /* MILESTONES */
+  .milestone { display:flex; gap:0.8rem; padding:0.8rem 1rem; border-bottom:1px solid #1a1a28; align-items:flex-start; cursor:pointer; }
+  .milestone:last-child { border-bottom:none; }
+  .milestone.done { opacity:0.45; }
+  .milestone.done .m-title { text-decoration:line-through; }
+  .m-icon { font-size:1.5rem; flex-shrink:0; }
+  .m-badge { font-size:0.58rem; color:#ff88ff; font-family:'Orbitron',monospace; margin-bottom:0.18rem; }
+  .m-title { font-size:0.82rem; }
+  .m-desc { font-size:0.67rem; color:var(--muted); margin-top:0.18rem; }
+  /* STATS */
+  .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.6rem; margin-bottom:0.8rem; }
+  .stat-box { background:var(--card); border:1px solid var(--border); border-radius:6px; padding:0.8rem; text-align:center; }
+  .stat-val { font-family:'Orbitron',monospace; font-size:1.3rem; color:var(--accent); font-weight:900; }
+  .stat-lbl { font-size:0.62rem; color:var(--muted); margin-top:0.2rem; letter-spacing:0.08em; }
+  /* NOTIF */
+  .notif-btn { display:flex; align-items:center; gap:0.5rem; background:rgba(0,255,136,0.08); border:1px solid rgba(0,255,136,0.25); color:var(--accent); padding:0.6rem 1rem; border-radius:4px; font-family:'Share Tech Mono',monospace; font-size:0.75rem; cursor:pointer; width:100%; margin-bottom:0.8rem; transition:all 0.2s; letter-spacing:0.05em; }
+  .notif-btn:active { background:rgba(0,255,136,0.15); }
+  .settings-row { display:flex; align-items:center; justify-content:space-between; padding:0.75rem 1rem; border-bottom:1px solid var(--border); font-size:0.8rem; }
+  .settings-label { color:var(--muted); font-size:0.67rem; }
+  .toggle-sw { width:40px; height:22px; background:#333; border-radius:11px; cursor:pointer; position:relative; transition:background 0.2s; flex-shrink:0; }
+  .toggle-sw.on { background:var(--accent); }
+  .toggle-sw::after { content:''; position:absolute; width:18px; height:18px; background:#fff; border-radius:50%; top:2px; left:2px; transition:left 0.2s; }
+  .toggle-sw.on::after { left:20px; }
+  /* RESET BTN */
+  .reset-btn { width:100%; background:transparent; border:1px solid var(--border); color:var(--muted); padding:0.7rem; font-family:'Share Tech Mono',monospace; font-size:0.72rem; letter-spacing:0.1em; border-radius:4px; cursor:pointer; transition:all 0.2s; margin-top:0.4rem; }
+  .reset-btn:active { border-color:var(--accent2); color:var(--accent2); }
+  /* BOTTOM NAV */
+  .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:rgba(17,17,24,0.96); border-top:1px solid var(--border); backdrop-filter:blur(15px); -webkit-backdrop-filter:blur(15px); display:flex; padding-bottom:env(safe-area-inset-bottom,0px); z-index:200; }
+  .nav-item { flex:1; padding:0.6rem 0.3rem; text-align:center; cursor:pointer; font-size:0.58rem; color:var(--muted); transition:color 0.2s; letter-spacing:0.04em; }
+  .nav-item.active { color:var(--accent); }
+  .nav-icon { font-size:1.2rem; display:block; margin-bottom:0.12rem; }
+  /* TOAST */
+  .toast { position:fixed; bottom:80px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--card); border:1px solid var(--accent); color:var(--accent); padding:0.55rem 1.1rem; border-radius:20px; font-size:0.75rem; opacity:0; transition:all 0.3s; z-index:1000; white-space:nowrap; pointer-events:none; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  /* XP POPUP */
+  .xp-popup { position:fixed; pointer-events:none; font-family:'Orbitron',monospace; font-weight:700; font-size:1rem; color:var(--accent3); text-shadow:0 0 10px rgba(255,170,0,0.5); z-index:500; opacity:0; }
+  @keyframes floatUp { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-60px)} }
+  .xp-popup.animate { animation:floatUp 1s ease forwards; }
+  .legend { display:flex; flex-wrap:wrap; gap:0.5rem; padding:0.6rem 0.8rem; }
+  .leg { display:flex; align-items:center; gap:0.3rem; font-size:0.62rem; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title">⚔ QUEST BOARD</div>
+  <div class="header-sub">// GET THE JOB → TEMPLE → HUNT THE BADDIES //</div>
+</div>
+
+<div class="xp-banner">
+  <div class="xp-total">⚡ <span id="totalXP">0</span> XP</div>
+  <div class="day-progress">
+    <div class="day-label"><span id="dayProgressLabel">0/12 today</span><span id="dateLabel"></span></div>
+    <div class="progress-bar"><div class="progress-fill" id="dayFill" style="width:0%"></div></div>
+  </div>
+  <div class="streak-chip">🔥 <span id="streakCount">0</span>d</div>
+</div>
+
+<!-- DAILY -->
+<div class="panel active" id="panel-daily">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="badge b-daily">DAILY</span> MAIN QUESTS</div>
+      <div class="card-count" id="dailyCount">0/12</div>
+    </div>
+    <div id="dailyList">
+      <div class="quest-item" data-id="d0" data-xp="10" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🌅 Wake up by 6:00 AM</div><div class="q-sub">No snooze. Heroes don't snooze.</div></div><div class="q-xp">+10</div></div>
+      <div class="quest-item" data-id="d1" data-xp="10" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🚿 Shower + groom properly</div><div class="q-sub">Fix the hair. Look the part.</div></div><div class="q-xp">+10</div></div>
+      <div class="quest-item" data-id="d2" data-xp="20" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🏋️ Workout — 30-45 min</div><div class="q-sub">Push-ups, jog, gym. Just move.</div></div><div class="q-xp">+20</div></div>
+      <div class="quest-item" data-id="d3" data-xp="50" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">💀 DSA Block 1 — 2.5 hrs</div><div class="q-sub">3 LeetCode problems. Study a concept.</div></div><div class="q-xp">+50</div></div>
+      <div class="quest-item" data-id="d4" data-xp="40" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🐍 Python Block — 2 hrs</div><div class="q-sub">Build something. Not just tutorials.</div></div><div class="q-xp">+40</div></div>
+      <div class="quest-item" data-id="d5" data-xp="50" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🌐 MERN / OOP Block — 2.5 hrs</div><div class="q-sub">Per weekly rotation plan.</div></div><div class="q-xp">+50</div></div>
+      <div class="quest-item" data-id="d6" data-xp="30" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">💀 DSA Block 2 — 1.5 hrs</div><div class="q-sub">Mock interview problems. Timed.</div></div><div class="q-xp">+30</div></div>
+      <div class="quest-item" data-id="d7" data-xp="20" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🛡️ Cybersecurity — 1 hr</div><div class="q-sub">TryHackMe, networking, security concepts.</div></div><div class="q-xp">+20</div></div>
+      <div class="quest-item" data-id="d8" data-xp="30" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">📬 Apply to 3-5 jobs</div><div class="q-sub">LinkedIn, Naukri, Internshala, portals.</div></div><div class="q-xp">+30</div></div>
+      <div class="quest-item" data-id="d9" data-xp="10" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🍽️ Eat 3 proper meals</div><div class="q-sub">Brain needs fuel. No skipping.</div></div><div class="q-xp">+10</div></div>
+      <div class="quest-item" data-id="d10" data-xp="15" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">📖 Evening review — 30 min</div><div class="q-sub">What did you learn today? Write it.</div></div><div class="q-xp">+15</div></div>
+      <div class="quest-item" data-id="d11" data-xp="15" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">😴 Sleep by 22:30</div><div class="q-sub">8 hours = better memory = better code.</div></div><div class="q-xp">+15</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="badge b-life">GLOW-UP</span> SIDE QUESTS</div>
+      <div class="card-count" id="glowCount">0/8</div>
+    </div>
+    <div>
+      <div class="quest-item" data-id="g0" data-xp="100" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">✂️ Get a proper haircut</div><div class="q-sub">One-time quest. Do it this week.</div></div><div class="q-xp">+100</div></div>
+      <div class="quest-item" data-id="g1" data-xp="50" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🧹 Clean your room</div><div class="q-sub">Clean space = clear mind.</div></div><div class="q-xp">+50</div></div>
+      <div class="quest-item" data-id="g2" data-xp="25" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">📵 No social media before 8 PM</div><div class="q-sub">Morning is sacred study time.</div></div><div class="q-xp">+25</div></div>
+      <div class="quest-item" data-id="g3" data-xp="60" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🚿 Cold shower — 3 day streak</div><div class="q-sub">Builds discipline. Trust the process.</div></div><div class="q-xp">+60</div></div>
+      <div class="quest-item" data-id="g4" data-xp="75" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">📔 Update LinkedIn profile</div><div class="q-sub">Skills, projects, bio. Recruiters look.</div></div><div class="q-xp">+75</div></div>
+      <div class="quest-item" data-id="g5" data-xp="100" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🔨 Push 1 project to GitHub</div><div class="q-sub">Public portfolio. Show don't tell.</div></div><div class="q-xp">+100</div></div>
+      <div class="quest-item" data-id="g6" data-xp="25" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🎮 Gaming only AFTER study done</div><div class="q-sub">Max 1.5 hrs. Earned reward, not default.</div></div><div class="q-xp">+25</div></div>
+      <div class="quest-item" data-id="g7" data-xp="200" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">💪 No fap — 7 day streak</div><div class="q-sub">Redirect that energy into building. You got this.</div></div><div class="q-xp">+200</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div class="panel" id="panel-schedule">
+  <div class="card">
+    <div class="card-header"><div class="card-title">🕐 DAILY TIMETABLE</div><div class="card-count" id="nowTime"></div></div>
+    <div id="scheduleList">
+      <div class="schedule-item" data-start="6" data-end="6.25"><div class="s-time">06:00</div><div class="s-content"><div class="tag t-life">WAKE UP</div><div class="s-title">🌅 Rise and grind</div><div class="s-sub">No snooze. Character doesn't snooze.</div></div></div>
+      <div class="schedule-item" data-start="6.25" data-end="7"><div class="s-time">06:15</div><div class="s-content"><div class="tag t-life">WORKOUT</div><div class="s-title">🏋️ Physical training — 45 min</div><div class="s-sub">Push-ups, cardio, gym. Build the character stats.</div></div></div>
+      <div class="schedule-item" data-start="7" data-end="7.5"><div class="s-time">07:00</div><div class="s-content"><div class="tag t-life">GROOM</div><div class="s-title">🚿 Bath + fix hair + look good</div><div class="s-sub">Look like a player, not an NPC.</div></div></div>
+      <div class="schedule-item" data-start="7.5" data-end="8"><div class="s-time">07:30</div><div class="s-content"><div class="tag t-life">FUEL</div><div class="s-title">🍳 Breakfast</div><div class="s-sub">Proper meal. Brain needs energy.</div></div></div>
+      <div class="schedule-item" data-start="8" data-end="10.5"><div class="s-time">08:00</div><div class="s-content"><div class="tag t-dsa">DSA BLOCK 1</div><div class="s-title">💀 DSA / C++ — 2.5 hrs</div><div class="s-sub">Arrays, trees, DP, graphs. Solve 2-3 LeetCode.</div></div></div>
+      <div class="schedule-item" data-start="10.5" data-end="10.75"><div class="s-time">10:30</div><div class="s-content"><div class="tag t-life">BREAK</div><div class="s-title">☕ Short break — 15 min MAX</div><div class="s-sub">Walk. No doom scroll.</div></div></div>
+      <div class="schedule-item" data-start="10.75" data-end="12.75"><div class="s-time">10:45</div><div class="s-content"><div class="tag t-py">PYTHON</div><div class="s-title">🐍 Python — 2 hrs</div><div class="s-sub">Build something real. Not just watching tutorials.</div></div></div>
+      <div class="schedule-item" data-start="12.75" data-end="13.5"><div class="s-time">12:45</div><div class="s-content"><div class="tag t-life">LUNCH</div><div class="s-title">🍛 Lunch + rest — 45 min</div><div class="s-sub">Eat properly.</div></div></div>
+      <div class="schedule-item" data-start="13.5" data-end="16"><div class="s-time">13:30</div><div class="s-content"><div class="tag t-mern">MERN/OOP</div><div class="s-title">🌐 MERN / OOP — 2.5 hrs</div><div class="s-sub">Per weekly rotation. Build features.</div></div></div>
+      <div class="schedule-item" data-start="16" data-end="16.5"><div class="s-time">16:00</div><div class="s-content"><div class="tag t-apply">JOB APPS</div><div class="s-title">📬 Apply to jobs — 30 min</div><div class="s-sub">3-5 applications. LinkedIn, Naukri, portals.</div></div></div>
+      <div class="schedule-item" data-start="16.5" data-end="18"><div class="s-time">16:30</div><div class="s-content"><div class="tag t-dsa">DSA BLOCK 2</div><div class="s-title">💀 DSA — 1.5 hrs</div><div class="s-sub">Revision. Mock interview style. Timed.</div></div></div>
+      <div class="schedule-item" data-start="18" data-end="19"><div class="s-time">18:00</div><div class="s-content"><div class="tag t-cyber">CYBER</div><div class="s-title">🛡️ Cybersecurity — 1 hr</div><div class="s-sub">TryHackMe rooms. Networking basics.</div></div></div>
+      <div class="schedule-item" data-start="19" data-end="19.5"><div class="s-time">19:00</div><div class="s-content"><div class="tag t-life">DINNER</div><div class="s-title">🍽️ Dinner</div><div class="s-sub">Eat well. You earned it today.</div></div></div>
+      <div class="schedule-item" data-start="19.5" data-end="21"><div class="s-time">19:30</div><div class="s-content"><div class="tag t-life">FREE TIME</div><div class="s-title">😎 Gaming / Anime — 1.5 hrs EARNED</div><div class="s-sub">Quests done = play time unlocked. Not before.</div></div></div>
+      <div class="schedule-item" data-start="21" data-end="21.5"><div class="s-time">21:00</div><div class="s-content"><div class="tag t-dsa">REVIEW</div><div class="s-title">📖 Light review — 30 min</div><div class="s-sub">What did you study? Revise notes.</div></div></div>
+      <div class="schedule-item" data-start="21.5" data-end="24"><div class="s-time">21:30</div><div class="s-content"><div class="tag t-life">WIND DOWN</div><div class="s-title">😴 No screens. Sleep by 22:30</div><div class="s-sub">8 hrs sleep = 20% better coding. Facts.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- WEEKLY -->
+<div class="panel" id="panel-weekly">
+  <div class="card">
+    <div class="card-header"><div class="card-title">📅 WEEKLY SKILL ROTATION</div></div>
+    <div class="week-grid" id="weekGrid"></div>
+    <div class="legend">
+      <div class="leg"><div class="dot d-dsa"></div>DSA/C++</div>
+      <div class="leg"><div class="dot d-py"></div>Python</div>
+      <div class="leg"><div class="dot d-mern"></div>MERN</div>
+      <div class="leg"><div class="dot d-oop"></div>OOP</div>
+      <div class="leg"><div class="dot d-cyber"></div>Cyber</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title"><span class="badge b-weekly">WEEKLY</span> TARGETS</div><div class="card-count" id="weeklyCount">0/7</div></div>
+    <div>
+      <div class="quest-item" data-id="w0" data-xp="200" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">💀 Solve 20+ LeetCode problems</div><div class="q-sub">Min 3/day. Track difficulty.</div></div><div class="q-xp">+200</div></div>
+      <div class="quest-item" data-id="w1" data-xp="150" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🌐 Build/advance 1 MERN feature</div><div class="q-sub">Actual working code. Not just reading.</div></div><div class="q-xp">+150</div></div>
+      <div class="quest-item" data-id="w2" data-xp="150" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🐍 Complete 1 Python mini-project</div><div class="q-sub">Script, automation, API — something that runs.</div></div><div class="q-xp">+150</div></div>
+      <div class="quest-item" data-id="w3" data-xp="100" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">📬 Apply to 25+ jobs this week</div><div class="q-sub">5/day × 5 days minimum.</div></div><div class="q-xp">+100</div></div>
+      <div class="quest-item" data-id="w4" data-xp="100" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">🛡️ Finish 1 TryHackMe room</div><div class="q-sub">Cyber fundamentals. Keep grinding.</div></div><div class="q-xp">+100</div></div>
+      <div class="quest-item" data-id="w5" data-xp="100" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">💪 Workout 5/7 days</div><div class="q-sub">Consistency over intensity.</div></div><div class="q-xp">+100</div></div>
+      <div class="quest-item" data-id="w6" data-xp="50" onclick="toggleQuest(this)"><div class="checkbox">✓</div><div class="q-info"><div class="q-name">📊 Log study hours every day</div><div class="q-sub">What gets measured gets improved.</div></div><div class="q-xp">+50</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOSS -->
+<div class="panel" id="panel-boss">
+  <div class="card" style="border-color:#ff00ff33;">
+    <div class="card-header" style="border-color:#ff00ff33;"><div class="card-title" style="color:#ff88ff">👹 FINAL BOSS MILESTONES</div></div>
+    <div>
+      <div class="milestone" data-id="b0" onclick="toggleMilestone(this)"><div class="m-icon">📦</div><div class="q-info"><div class="m-badge">WEEK 1-2</div><div class="m-title">Lock in the routine</div><div class="m-desc">Daily quests 80%+. Hair fixed. Room clean. No all-nighters.</div></div></div>
+      <div class="milestone" data-id="b1" onclick="toggleMilestone(this)"><div class="m-icon">⚔️</div><div class="q-info"><div class="m-badge">MONTH 1</div><div class="m-title">Grind confirmed</div><div class="m-desc">80+ LC problems done. MERN project 50% built. 100+ applications sent.</div></div></div>
+      <div class="milestone" data-id="b2" onclick="toggleMilestone(this)"><div class="m-icon">🔥</div><div class="q-info"><div class="m-badge">MONTH 2-3</div><div class="m-title">Portfolio live. Interviews happening.</div><div class="m-desc">GitHub green. LinkedIn optimized. Mock interviews weekly. Calls coming in.</div></div></div>
+      <div class="milestone" data-id="b3" onclick="toggleMilestone(this)"><div class="m-icon">🏆</div><div class="q-info"><div class="m-badge">FINAL BOSS</div><div class="m-title">OFFER LETTER SIGNED</div><div class="m-desc">You did it bro. Go to that temple. You made a promise. 🙏</div></div></div>
+      <div class="milestone" data-id="b4" onclick="toggleMilestone(this)"><div class="m-icon">😈</div><div class="q-info"><div class="m-badge">POST-GAME</div><div class="m-title">Baddie Hunt begins 😝</div><div class="m-desc">Employed, fit, glowed up, temple visited. You know what to do next.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="panel" id="panel-stats">
+  <div class="stat-grid">
+    <div class="stat-box"><div class="stat-val" id="s-totalxp">0</div><div class="stat-lbl">TOTAL XP</div></div>
+    <div class="stat-box"><div class="stat-val" id="s-streak">0</div><div class="stat-lbl">DAY STREAK 🔥</div></div>
+    <div class="stat-box"><div class="stat-val" id="s-completed">0</div><div class="stat-lbl">QUESTS DONE</div></div>
+    <div class="stat-box"><div class="stat-val" id="s-days">0</div><div class="stat-lbl">DAYS ACTIVE</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">🔔 NOTIFICATIONS</div></div>
+    <div style="padding:0.8rem;">
+      <button class="notif-btn" onclick="requestNotifications()">🔔 Enable Daily Reminders</button>
+      <div style="font-size:0.68rem;color:var(--muted);margin-bottom:0.8rem;">Reminders for wake up, each study block, job apps, and sleep time.</div>
+      <div class="settings-row"><div><div style="font-size:0.78rem;">⏰ Wake up (6:00 AM)</div><div class="settings-label">Daily reminder</div></div><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="settings-row"><div><div style="font-size:0.78rem;">💀 DSA Block 1 (8:00 AM)</div><div class="settings-label">Study reminder</div></div><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="settings-row"><div><div style="font-size:0.78rem;">🐍 Python Block (10:45 AM)</div><div class="settings-label">Study reminder</div></div><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="settings-row"><div><div style="font-size:0.78rem;">🌐 MERN Block (1:30 PM)</div><div class="settings-label">Study reminder</div></div><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="settings-row"><div><div style="font-size:0.78rem;">📬 Apply Jobs (4:00 PM)</div><div class="settings-label">Job hunt reminder</div></div><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="settings-row"><div><div style="font-size:0.78rem;">😴 Sleep reminder (10:00 PM)</div><div class="settings-label">Wind down</div></div><div class="toggle-sw on" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">⚙️ DATA</div></div>
+    <div style="padding:0.8rem;">
+      <button class="reset-btn" onclick="manualResetDaily()">[ MANUAL DAILY RESET ]</button>
+      <button class="reset-btn" onclick="resetWeekly()">[ RESET WEEKLY QUESTS ]</button>
+      <button class="reset-btn" onclick="confirmWipe()" style="color:#ff3366aa;border-color:#ff336644;">[ WIPE ALL DATA — FRESH START ]</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="switchTab('daily')" id="nav-daily"><span class="nav-icon">⚔️</span>DAILY</div>
+  <div class="nav-item" onclick="switchTab('schedule')" id="nav-schedule"><span class="nav-icon">🕐</span>TIME</div>
+  <div class="nav-item" onclick="switchTab('weekly')" id="nav-weekly"><span class="nav-icon">📅</span>WEEK</div>
+  <div class="nav-item" onclick="switchTab('boss')" id="nav-boss"><span class="nav-icon">👹</span>BOSS</div>
+  <div class="nav-item" onclick="switchTab('stats')" id="nav-stats"><span class="nav-icon">📊</span>STATS</div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="xp-popup" id="xpPopup"></div>
+
+<script>
+let state = { totalXP:0, streak:0, daysActive:0, completedEver:0, lastActiveDate:null, lastResetDate:null, checked:{} };
+
+function init() {
+  loadState(); checkDailyReset(); renderAll();
+  updateScheduleNow(); buildWeekGrid(); updateDateLabel();
+  setInterval(updateScheduleNow, 60000);
+  setInterval(checkDailyReset, 60000);
+}
+
+function loadState() {
+  try { const s=localStorage.getItem('qb2'); if(s) state={...state,...JSON.parse(s)}; } catch(e){}
+}
+function saveState() { localStorage.setItem('qb2',JSON.stringify(state)); }
+
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+function yesterdayStr() { const d=new Date(); d.setDate(d.getDate()-1); return d.toISOString().split('T')[0]; }
+
+function checkDailyReset() {
+  const today = todayStr();
+  if (state.lastResetDate === today) return;
+  // Reset daily quest checks only
+  ['d0','d1','d2','d3','d4','d5','d6','d7','d8','d9','d10','d11'].forEach(id => delete state.checked[id]);
+  // Streak
+  if (state.lastActiveDate === yesterdayStr()) state.streak = (state.streak||0)+1;
+  else if (state.lastActiveDate && state.lastActiveDate !== today) state.streak = 0;
+  state.lastResetDate = today;
+  state.daysActive = (state.daysActive||0)+1;
+  saveState(); renderAll();
+  if (state.lastActiveDate && state.lastActiveDate !== today) showToast('🌅 New day! Daily quests reset. XP stays. Let\'s go!');
+}
+
+function toggleQuest(el) {
+  const id=el.dataset.id, xp=parseInt(el.dataset.xp), wasDone=state.checked[id];
+  if (!wasDone) {
+    state.checked[id]=true; state.totalXP+=xp; state.completedEver+=1;
+    state.lastActiveDate=todayStr(); showXPPopup(el,xp);
+    showToast('+'+xp+' XP! Quest complete ✓');
+  } else {
+    state.checked[id]=false; state.totalXP=Math.max(0,state.totalXP-xp); state.completedEver=Math.max(0,state.completedEver-1);
+  }
+  el.classList.toggle('done',!!state.checked[id]);
+  saveState(); updateCounts(); updateXPBanner();
+}
+
+function toggleMilestone(el) {
+  const id=el.dataset.id;
+  state.checked[id]=!state.checked[id];
+  el.classList.toggle('done',!!state.checked[id]);
+  if(state.checked[id]) showToast('🏆 Milestone achieved! Keep going bro!');
+  saveState();
+}
+
+function renderAll() {
+  document.querySelectorAll('.quest-item[data-id]').forEach(el => el.classList.toggle('done',!!state.checked[el.dataset.id]));
+  document.querySelectorAll('.milestone[data-id]').forEach(el => el.classList.toggle('done',!!state.checked[el.dataset.id]));
+  updateCounts(); updateXPBanner();
+}
+
+function updateCounts() {
+  const di=document.querySelectorAll('#dailyList .quest-item');
+  const dd=[...di].filter(e=>e.classList.contains('done')).length;
+  document.getElementById('dailyCount').textContent=dd+'/'+di.length;
+  const gi=document.querySelectorAll('[data-id^="g"]');
+  document.getElementById('glowCount').textContent=[...gi].filter(e=>e.classList.contains('done')).length+'/'+gi.length;
+  const wi=document.querySelectorAll('[data-id^="w"]');
+  document.getElementById('weeklyCount').textContent=[...wi].filter(e=>e.classList.contains('done')).length+'/'+wi.length;
+  const pct=Math.round((dd/di.length)*100);
+  document.getElementById('dayFill').style.width=pct+'%';
+  document.getElementById('dayProgressLabel').textContent=dd+'/'+di.length+' today';
+  document.getElementById('s-completed').textContent=state.completedEver||0;
+  document.getElementById('s-days').textContent=state.daysActive||0;
+}
+
+function updateXPBanner() {
+  document.getElementById('totalXP').textContent=(state.totalXP||0).toLocaleString();
+  document.getElementById('streakCount').textContent=state.streak||0;
+  document.getElementById('s-totalxp').textContent=(state.totalXP||0).toLocaleString();
+  document.getElementById('s-streak').textContent=state.streak||0;
+}
+
+function updateDateLabel() {
+  const d=new Date();
+  document.getElementById('dateLabel').textContent=['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()]+' '+d.getDate();
+}
+
+function updateScheduleNow() {
+  const now=new Date(), h=now.getHours()+now.getMinutes()/60;
+  document.getElementById('nowTime').textContent=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  document.querySelectorAll('.schedule-item').forEach(el => {
+    const s=parseFloat(el.dataset.start), e=parseFloat(el.dataset.end);
+    const active=h>=s&&h<e;
+    el.style.background=active?'rgba(0,255,136,0.05)':'';
+    el.style.borderLeft=active?'2px solid var(--accent)':'';
+    const old=el.querySelector('.now-label'); if(old) old.remove();
+    if(active){const span=document.createElement('span');span.className='now-label';span.textContent='● NOW';el.querySelector('.s-time').appendChild(span);}
+  });
+}
+
+function buildWeekGrid() {
+  const days=['MON','TUE','WED','THU','FRI','SAT','SUN'];
+  const plan=[
+    [['dsa','DSA'],['py','PY'],['mern','MERN']],
+    [['dsa','DSA'],['py','PY'],['oop','OOP']],
+    [['dsa','DSA'],['py','PY'],['mern','MERN']],
+    [['dsa','DSA'],['py','PY'],['oop','OOP']],
+    [['dsa','DSA'],['py','PY'],['mern','MERN']],
+    [['dsa','DSA'],['mern','MERN'],['cyber','CYBER']],
+    [['dsa','MOCK'],['py','PY PRJ'],null]
+  ];
+  const todayIdx=(new Date().getDay()+6)%7;
+  document.getElementById('weekGrid').innerHTML=days.map((d,i)=>`
+    <div class="day-col">
+      <div class="day-name">${d}</div>
+      <div class="day-box${i===todayIdx?' today':''}">
+        ${plan[i].map(s=>s?`<div class="dot d-${s[0]}"></div><span>${s[1]}</span>`:'<span style="font-size:0.8rem">😴</span>').join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function switchTab(tab) {
+  ['daily','schedule','weekly','boss','stats'].forEach(p=>{
+    document.getElementById('panel-'+p).classList.toggle('active',p===tab);
+    document.getElementById('nav-'+p).classList.toggle('active',p===tab);
+  });
+  if(tab==='schedule') updateScheduleNow();
+  if(tab==='weekly') buildWeekGrid();
+}
+
+async function requestNotifications() {
+  if(!('Notification' in window)){showToast('Not supported in this browser');return;}
+  const p=await Notification.requestPermission();
+  if(p==='granted'){showToast('🔔 Notifications ON! Reminders set.');scheduleNotifications();}
+  else showToast('❌ Blocked. Enable in browser/phone settings.');
+}
+
+function scheduleNotifications() {
+  if(!('Notification' in window)||Notification.permission!=='granted') return;
+  if(window._nt) window._nt.forEach(clearTimeout); window._nt=[];
+  const s=[
+    {h:6,m:0,t:'⚔ QUEST BOARD',b:'🌅 Wake up warrior! Open your quests.'},
+    {h:8,m:0,t:'💀 DSA TIME',b:'Open LeetCode. Block 1 starts NOW.'},
+    {h:10,m:45,t:'🐍 PYTHON TIME',b:'DSA done! Switch to Python now.'},
+    {h:13,m:30,t:'🌐 MERN/OOP',b:'Lunch done? Back to coding.'},
+    {h:16,m:0,t:'📬 JOB APPS',b:'Apply to 3-5 jobs RIGHT NOW.'},
+    {h:16,m:30,t:'💀 DSA BLOCK 2',b:'Mock problems. Timed. No excuses.'},
+    {h:22,m:0,t:'😴 SLEEP TIME',b:'Wind down. Sleep by 22:30. You earned it.'},
+  ];
+  const now=new Date();
+  s.forEach(x=>{
+    const t=new Date(); t.setHours(x.h,x.m,0,0);
+    if(t<=now) return;
+    window._nt.push(setTimeout(()=>new Notification(x.t,{body:x.b,vibrate:[200,100,200]}),t-now));
+  });
+}
+
+let toastT;
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+function showXPPopup(el,xp){
+  const p=document.getElementById('xpPopup'), r=el.getBoundingClientRect();
+  p.textContent='+'+xp+' XP'; p.style.left=r.left+'px'; p.style.top=(r.top+window.scrollY)+'px';
+  p.classList.remove('animate'); void p.offsetWidth; p.classList.add('animate');
+}
+
+function manualResetDaily(){
+  if(!confirm('Reset daily quests? XP stays!')) return;
+  ['d0','d1','d2','d3','d4','d5','d6','d7','d8','d9','d10','d11'].forEach(id=>delete state.checked[id]);
+  state.lastResetDate=todayStr(); saveState(); renderAll(); showToast('🌅 Daily quests reset!');
+}
+function resetWeekly(){
+  if(!confirm('Reset weekly quests? XP stays!')) return;
+  ['w0','w1','w2','w3','w4','w5','w6'].forEach(id=>delete state.checked[id]);
+  saveState(); renderAll(); showToast('📅 Weekly quests reset!');
+}
+function confirmWipe(){
+  if(!confirm('Wipe ALL data? Cannot be undone!')) return;
+  localStorage.removeItem('qb2');
+  state={totalXP:0,streak:0,daysActive:0,completedEver:0,lastActiveDate:null,lastResetDate:null,checked:{}};
+  renderAll(); showToast('💀 Wiped. Fresh start!');
+}
+
+init();
+</script>
+</body>
+</html>
